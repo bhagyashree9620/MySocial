@@ -32,11 +32,17 @@ function Post({ post }) {
         <MoreHorizontal className="post-more" />
       </div>
 
-      <img
-        className="post-image"
-        src={post.image}
-        alt="Post"
-      />
+      {post.media?.type.startsWith("image/") ? (
+        <img className="post-image" src={post.media.dataUrl} alt={post.media.name || "Post upload"} />
+      ) : post.media?.type.startsWith("video/") ? (
+        <video className="post-image post-video" src={post.media.dataUrl} controls />
+      ) : post.media ? (
+        <a className="post-file-link" href={post.media.dataUrl} download={post.media.name}>
+          Download {post.media.name}
+        </a>
+      ) : post.image ? (
+        <img className="post-image" src={post.image} alt="Post" />
+      ) : null}
 
       <div className="post-actions">
         <div className="action-left">

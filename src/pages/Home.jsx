@@ -1,9 +1,10 @@
 
+import { useState } from "react";
 import Sidebar from "../components/Sidebar";
 import Navbar from "../components/Navbar";
 import Post from "../components/Post";
 
-const posts = [
+const initialPosts = [
   {
     id: 1,
     username: "priya_sharma",
@@ -18,6 +19,14 @@ const posts = [
 ];
 
 function Home() {
+  const [posts, setPosts] = useState(() => {
+    try {
+      const savedPosts = JSON.parse(localStorage.getItem("posts") || "[]");
+      return [...savedPosts, ...initialPosts];
+    } catch {
+      return initialPosts;
+    }
+  });
   return (
     <div className="app-layout">
       <Sidebar />
@@ -27,7 +36,9 @@ function Home() {
 
         <div className="feed-layout">
           <section className="feed">
-            <h2>Welcome to MySocial!</h2>
+            <div className="feed-heading">
+              <h2>Welcome to MySocial!</h2>
+            </div>
 
             <div className="post-feed">
               {posts.map((post) => (

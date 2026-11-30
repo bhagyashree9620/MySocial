@@ -1,53 +1,106 @@
+import { createContext, useContext, useState } from "react";
 
-import React, { createContext, useContext, useState } from "react";
+const AuthContext = createContext(null);
+const USERS_KEY = "mysocial_users";
+const SESSION_KEY = "mysocial_user";
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const AuthContext = createContext();
-
+// Local demo authentication. Supabase is intentionally not initialized here.
+// This is for local UI development only; browser storage is not secure for real accounts.
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
-    const savedUser = localStorage.getItem("mysocial_user");
-    return savedUser ? JSON.parse(savedUser) : null;
+    try {
+      return JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+    } catch {
+      return null;
+    }
   });
 
   const login = (email, password) => {
-    if (!email || !password) {
-      throw new Error("Please enter email and password");
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!EMAIL_PATTERN.test(normalizedEmail) || !password) {
+      throw new Error("Enter a valid email and password.");
     }
 
-    const demoUser = {
-      uid: "local-user-1",
-      displayName: email.split("@")[0],
-      email,
-      photoURL: "https://i.pravatar.cc/150?img=12",
-    };
+    let users;
+    try {
+      users = JSON.parse(localStorage.getItem(USERS_KEY) || "[]");
+    } catch {
+      users = [];
+    }
 
-    localStorage.setItem("mysocial_user", JSON.stringify(demoUser));
-    setUser(demoUser);
+    const account = users.find(
+      (savedUser) =>
+        savedUser.email === normalizedEmail && savedUser.password === password,
+    );
+
+    if (!account) {
+      throw new Error("No matching local account. Sign up first or check your details.");
+    }
+
+    const signedInUser = {
+      uid: account.uid,
+      displayName: account.displayName,
+      email: account.email,
+      photoURL: account.photoURL,
+    };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(signedInUser));
+    setUser(signedInUser);
   };
 
   const register = (name, email, password) => {
-    if (!name || !email || password.length < 6) {
-      throw new Error("Enter valid details. Password must be at least 6 characters.");
+    const normalizedName = name.trim();
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!normalizedName) {
+      throw new Error("Enter your name.");
+    }
+    if (!EMAIL_PATTERN.test(normalizedEmail)) {
+      throw new Error("Enter a valid email address.");
+    }
+    if (password.length < 6) {
+      throw new Error("Password must be at least 6 characters.");
     }
 
-    const newUser = {
-      uid: "local-user-1",
-      displayName: name,
-      email,
+    let users;
+    try {
+      users = JSON.parse(localStorage.getItem(USERS_KEY) || "[]");
+    } catch {
+      users = [];
+    }
+
+    if (users.some((savedUser) => savedUser.email === normalizedEmail)) {
+      throw new Error("An account with this email already exists on this device.");
+    }
+
+    const account = {
+      uid: `local-${Date.now()}`,
+      displayName: normalizedName,
+      email: normalizedEmail,
+      password,
       photoURL: "https://i.pravatar.cc/150?img=12",
     };
+    users.push(account);
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
 
-    localStorage.setItem("mysocial_user", JSON.stringify(newUser));
-    setUser(newUser);
+    const signedInUser = {
+      uid: account.uid,
+      displayName: account.displayName,
+      email: account.email,
+      photoURL: account.photoURL,
+    };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(signedInUser));
+    setUser(signedInUser);
   };
 
   const logout = () => {
-    localStorage.removeItem("mysocial_user");
+    localStorage.removeItem(SESSION_KEY);
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading: false, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );
